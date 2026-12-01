@@ -209,6 +209,17 @@
       background: var(--bg); border: 1px solid var(--border);
       border-radius: var(--radius);
     }
+    .row-3 {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px; margin-bottom: 10px;
+    }
+    .row-3 select.input-box {
+      width: 100%; min-width: 0;
+      padding: 6px 24px 6px 9px; font-size: var(--fs-sm);
+      background-position: right 8px center;
+      text-overflow: ellipsis;
+    }
+    .mask-secret { -webkit-text-security: disc; }
     .seg-btn {
       flex: 1; min-height: 36px;
       display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -558,7 +569,7 @@
         </div>
 
         <div class="row nowrap">
-          <input type="text" id="searchInput" class="input-box" placeholder="Titolo o Titolo + Anno..." enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter') cercaTMDB()">
+          <input type="search" id="searchInput" class="input-box" placeholder="Titolo o Titolo + Anno..." enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter') cercaTMDB()">
           <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="scattaLocandina(event)">
           <button class="btn btn-outline btn-icon" title="Fotografa locandina" onclick="$('cameraInput').click()">📷</button>
         </div>
@@ -595,48 +606,51 @@
         <span id="watchCountBadge" class="count-badge"></span>
       </div>
 
-      <div class="row">
+      <div class="row-3">
         <select id="watchRuntime" class="input-box sm" onchange="applicaFiltriWatchlist()">
-          <option value="all">⏱️ Tutte le durate</option>
+          <option value="all">Durate</option>
           <optgroup label="Soglia Massima">
-            <option value="max_90">⚡ Max 90 min</option>
-            <option value="max_100">⚡ Max 100 min</option>
-            <option value="max_115">🎬 Max 115 min</option>
-            <option value="max_130">🍿 Max 130 min</option>
-            <option value="max_150">🎞️ Max 150 min</option>
+            <option value="max_90">Max 90'</option>
+            <option value="max_100">Max 100'</option>
+            <option value="max_115">Max 115'</option>
+            <option value="max_130">Max 130'</option>
+            <option value="max_150">Max 150'</option>
           </optgroup>
           <optgroup label="Fasce di Durata">
-            <option value="range_0_89">⏱️ Meno di 90 min</option>
-            <option value="range_90_105">⏱️ 90 - 105 min</option>
-            <option value="range_105_120">⏱️ 105 - 120 min</option>
-            <option value="range_120_140">⏱️ 120 - 140 min</option>
-            <option value="range_140_999">⏱️ Oltre 140 min</option>
+            <option value="range_0_89">Meno di 90 min</option>
+            <option value="range_90_105">90 - 105 min</option>
+            <option value="range_105_120">105 - 120 min</option>
+            <option value="range_120_140">120 - 140 min</option>
+            <option value="range_140_999">Oltre 140 min</option>
           </optgroup>
         </select>
 
         <select id="watchDecade" class="input-box sm" onchange="applicaFiltriWatchlist()">
-          <option value="all">📅 Tutti i decenni</option>
-          <option value="1920_1949">Anni '20 - '40</option>
-          <option value="1950_1959">Anni '50</option>
-          <option value="1960_1969">Anni '60</option>
-          <option value="1970_1979">Anni '70</option>
-          <option value="1980_1989">Anni '80</option>
-          <option value="1990_1999">Anni '90</option>
-          <option value="2000_2009">Anni 2000</option>
-          <option value="2010_2019">Anni 2010</option>
-          <option value="2020_2029">Anni 2020</option>
+          <option value="all">Decenni</option>
+          <option value="1920_1949">'20-'40</option>
+          <option value="1950_1959">'50</option>
+          <option value="1960_1969">'60</option>
+          <option value="1970_1979">'70</option>
+          <option value="1980_1989">'80</option>
+          <option value="1990_1999">'90</option>
+          <option value="2000_2009">2000</option>
+          <option value="2010_2019">2010</option>
+          <option value="2020_2029">2020</option>
+        </select>
+
+        <select id="watchGenre" class="input-box sm" onchange="applicaFiltriWatchlist()">
+          <option value="">Generi</option>
         </select>
       </div>
 
       <div class="row">
-        <select id="watchGenre" class="input-box sm" onchange="applicaFiltriWatchlist()">
-          <option value="">🎭 Tutti i generi</option>
-        </select>
-        <button class="btn btn-red sm" onclick="estraiFilmStasera()">🎲 Estrai</button>
-        <button class="btn btn-reset sm" onclick="resetTabWatchlist()">↺</button>
+        <input type="search" id="watchFilter" class="input-box block sm" placeholder="Cerca nei film Da Vedere (titolo, regista, cast, FX...)" autocomplete="off" oninput="renderWatchlistDebounced()">
       </div>
 
-      <input type="text" id="watchFilter" class="input-box block sm" placeholder="Cerca nei film Da Vedere (titolo, regista, cast, FX...)" oninput="renderWatchlistDebounced()">
+      <div class="row nowrap tight">
+        <button class="btn btn-red grow" onclick="estraiFilmStasera()">🎲 Estrai</button>
+        <button class="btn btn-reset btn-icon" title="Reset" onclick="resetTabWatchlist()">↺</button>
+      </div>
     </div>
 
     <div id="randomPickBox"></div>
@@ -735,7 +749,7 @@
       <div id="activeCrewBar" class="active-filters-bar hidden"></div>
 
       <div class="row nowrap">
-        <input type="text" id="archiveFilter" class="input-box sm" placeholder="Cerca titolo, anno, persona, FX o connessione..." oninput="onArchiveSearchChange()">
+        <input type="search" id="archiveFilter" class="input-box sm" placeholder="Cerca titolo, anno, persona, FX o connessione..." autocomplete="off" oninput="onArchiveSearchChange()">
         <button class="btn btn-reset sm" onclick="resetTabArchive()">↺</button>
       </div>
 
@@ -771,10 +785,10 @@
       <input type="url" id="inputApiUrl" class="input-box block sm mb-12" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
 
       <div class="field-label"><b>Token Segreto API:</b></div>
-      <input type="password" id="inputApiToken" class="input-box block sm mb-12" placeholder="Inserisci il token impostato in codice.gs" autocomplete="off">
+      <input type="text" id="inputApiToken" class="input-box block sm mb-12 mask-secret" placeholder="Inserisci il token impostato in codice.gs" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
 
       <button class="btn btn-blue block" onclick="salvaConnessioneLocale()">🔌 Salva Connessione e Sincronizza</button>
-    </div>
+    </div>>
 
     <div class="panel">
       <h3 class="panel-title">🔑 Chiavi API Esterne (su Google)</h3>
@@ -1150,7 +1164,7 @@
 
       const selGen = $('watchGenre');
       const curGen = selGen.value;
-      selGen.innerHTML = '<option value="">🎭 Tutti i generi</option>' +
+      selGen.innerHTML = '<option value="">Generi</option>' +
         (dbStats.genres || []).map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
       selGen.value = curGen;
 
