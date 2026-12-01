@@ -204,6 +204,26 @@
     .toggle-pill.active-visto { background: var(--green-soft); border-color: var(--green); color: var(--green-text); }
     .toggle-pill.active-cons { background: var(--amber-soft); border-color: var(--amber); color: var(--amber-text); }
 
+    .segmented {
+      display: flex; gap: 4px; padding: 4px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .seg-btn {
+      flex: 1; min-height: 36px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--muted);
+      font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .seg-btn.active {
+      background: var(--surface-3); border-color: var(--border-strong);
+      color: var(--text); font-weight: 700;
+    }
+    .panel-sep { height: 1px; background: var(--border); margin: 12px 0; }
+
+    
     .migrate-banner {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
       background: var(--amber-soft); border: 1px solid var(--amber);
@@ -524,27 +544,32 @@
   <!-- TAB 1: AGGIUNGI FILM -->
   <div class="container" id="tab-add">
     <div class="panel">
-      <div class="toggle-row">
-        <div id="modeSingle" class="toggle-pill active-visto" role="button" tabindex="0" onclick="setAddMode('single')">🔍 Ricerca Singola</div>
-        <div id="modeBatch" class="toggle-pill" role="button" tabindex="0" onclick="setAddMode('batch')">📝 Incolla Lista</div>
+      <div class="segmented">
+        <div id="modeSingle" class="seg-btn active" role="button" tabindex="0" onclick="setAddMode('single')">🔍 Ricerca Singola</div>
+        <div id="modeBatch" class="seg-btn" role="button" tabindex="0" onclick="setAddMode('batch')">📝 Incolla Lista</div>
       </div>
 
-      <div id="addSingleWrap" class="mt-10">
-        <div class="row nowrap">
-          <input type="text" id="searchInput" class="input-box" placeholder="Titolo o Titolo + Anno..." enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter') cercaTMDB()">
-          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="scattaLocandina(event)">
-          <button class="btn btn-outline btn-icon" title="Fotografa locandina" onclick="$('cameraInput').click()">📷</button>
-          <button class="btn btn-red" onclick="cercaTMDB()">Cerca</button>
-          <button class="btn btn-reset btn-icon" onclick="resetTabAdd()">↺</button>
-        </div>
+      <div class="panel-sep"></div>
+
+      <div id="addSingleWrap">
         <div class="toggle-row">
           <div id="pillVisto" class="toggle-pill active-visto" role="button" tabindex="0" onclick="setModoInserimento(true)">✓ Visto</div>
           <div id="pillCons" class="toggle-pill" role="button" tabindex="0" onclick="setModoInserimento(false)">📌 Da Vedere</div>
         </div>
-        <input type="text" id="noteInput" class="input-box block sm" placeholder="Nota personale opzionale (es. Visto in Sala Energia...)">
+
+        <div class="row nowrap">
+          <input type="text" id="searchInput" class="input-box" placeholder="Titolo o Titolo + Anno..." enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter') cercaTMDB()">
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="scattaLocandina(event)">
+          <button class="btn btn-outline btn-icon" title="Fotografa locandina" onclick="$('cameraInput').click()">📷</button>
+        </div>
+
+        <div class="row nowrap tight">
+          <button class="btn btn-red grow" onclick="cercaTMDB()">🔍 Cerca</button>
+          <button class="btn btn-reset btn-icon" title="Reset" onclick="resetTabAdd()">↺</button>
+        </div>
       </div>
 
-      <div id="addBatchWrap" class="hidden mt-10">
+      <div id="addBatchWrap" class="hidden">
         <textarea id="batchInput" class="input-box block textarea" placeholder="Incolla qui i titoli (uno per riga)...&#10;Es:&#10;Alien 1979&#10;The Thing&#10;In the mouth of madness"></textarea>
         <button class="btn btn-blue block mt-10" onclick="analizzaBatch()">🔍 Trova su TMDB</button>
       </div>
@@ -985,6 +1010,11 @@
       store.set('modo', visto ? '1' : '0');
       $('pillVisto').className = 'toggle-pill ' + (visto ? 'active-visto' : '');
       $('pillCons').className = 'toggle-pill ' + (!visto ? 'active-cons' : '');
+
+      document.querySelectorAll('#tmdbResults button[data-add-btn]:not(:disabled)').forEach(btn => {
+        btn.className = visto ? 'btn btn-green sm block' : 'btn btn-amber sm block';
+        btn.innerText = visto ? '➕ Aggiungi a Visti' : '📌 Aggiungi a Da Vedere';
+      });
     }
 
     function applicaDatiRicevuti(data) {
@@ -1136,7 +1166,6 @@
        ======================================================================== */
     function resetTabAdd() {
       $('searchInput').value = '';
-      $('noteInput').value = '';
       $('tmdbResults').innerHTML = '';
       setModoInserimento(true);
     }
@@ -1223,7 +1252,7 @@
         } else {
           const cls = statoVistoDefault ? 'btn btn-green sm block' : 'btn btn-amber sm block';
           const lbl = statoVistoDefault ? '➕ Aggiungi a Visti' : '📌 Aggiungi a Da Vedere';
-          btnHtml = `<button class="${cls}" style="margin-top:4px;" onclick="salvaSuFoglio(${Number(m.id)}, this)">${lbl}</button>`;
+          btnHtml = `<button data-add-btn class="${cls}" style="margin-top:4px;" onclick="salvaSuFoglio(${Number(m.id)}, this)">${lbl}</button>`;
         }
 
         return `
@@ -1242,12 +1271,10 @@
     async function salvaSuFoglio(movieId, btn) {
       btn.disabled = true;
       btn.innerText = '⏳ Salvataggio...';
-      const nota = $('noteInput').value.trim();
 
       try {
-        const res = await apiCall('aggiungi', { id: movieId, visto: statoVistoDefault, nota });
+        const res = await apiCall('aggiungi', { id: movieId, visto: statoVistoDefault, nota: '' });
         btn.innerText = `✓ Salvato (Riga ${res.row})`;
-        $('noteInput').value = '';
         toast(`"${res.title}" aggiunto!`);
         sincronizzaDati(false);
       } catch (err) {
@@ -2206,8 +2233,8 @@
     }
 
     function setAddMode(mode) {
-      $('modeSingle').classList.toggle('active-visto', mode === 'single');
-      $('modeBatch').classList.toggle('active-visto', mode === 'batch');
+      $('modeSingle').classList.toggle('active', mode === 'single');
+      $('modeBatch').classList.toggle('active', mode === 'batch');
       $('addSingleWrap').classList.toggle('hidden', mode === 'batch');
       $('tmdbResults').classList.toggle('hidden', mode === 'batch');
       $('addBatchWrap').classList.toggle('hidden', mode === 'single');
