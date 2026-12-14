@@ -608,6 +608,14 @@
     .dialog-title .ic { color: var(--color-muted); }
     .dialog-sub { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-lg); }
     .dialog-actions { display: flex; gap: var(--space-sm); justify-content: flex-end; margin-top: var(--space-lg); }
+    .dialog-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); }
+    .dialog-form .span-2 { grid-column: 1 / -1; }
+    .dialog-form .field-label { margin-bottom: var(--space-2xs); }
+    .dialog .warn-text { font-size: var(--text-sm); color: var(--color-ink-2); }
+    .btn-danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-paper); }
+    @media (hover: hover) {
+      .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+    }
 
     .toast {
       position: fixed; left: 50%; transform: translateX(-50%);
@@ -724,6 +732,7 @@
       <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
       <symbol id="i-wand" viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
     </defs>
   </svg>
 
@@ -1079,6 +1088,39 @@
     </div>
   </div>
 
+  <!-- DIALOG CORREGGI FILM -->
+  <div id="editDialog" class="dialog-overlay hidden" onmousedown="if(event.target===this) chiudiEditDialog()">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="editDialogHead">
+      <div class="dialog-title" id="editDialogHead"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Correggi i dati del film</div>
+      <div class="dialog-sub" id="editDialogTitle"></div>
+      <div class="dialog-form">
+        <div class="span-2"><label class="field-label" for="edTitle">Titolo</label><input id="edTitle" class="input-box block" maxlength="200" autocomplete="off"></div>
+        <div class="span-2"><label class="field-label" for="edOrig">Titolo originale</label><input id="edOrig" class="input-box block" maxlength="200" autocomplete="off"></div>
+        <div><label class="field-label" for="edYear">Anno</label><input id="edYear" class="input-box block" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+        <div><label class="field-label" for="edGenre">Genere</label><input id="edGenre" class="input-box block" maxlength="200" autocomplete="off"></div>
+        <div class="span-2"><label class="field-label" for="edDirector">Regia</label><input id="edDirector" class="input-box block" maxlength="300" autocomplete="off"></div>
+        <div class="span-2"><label class="field-label" for="edDates">Date di visione, separate da virgola (gg/mm/aaaa)</label><input id="edDates" class="input-box block" autocomplete="off"></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outline sm" onclick="chiudiEditDialog()">Annulla</button>
+        <button type="button" id="editDialogSave" class="btn btn-red sm" onclick="salvaEditDialog()">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG ELIMINA FILM -->
+  <div id="deleteDialog" class="dialog-overlay hidden" onmousedown="if(event.target===this) chiudiDeleteDialog()">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="deleteDialogHead">
+      <div class="dialog-title" id="deleteDialogHead"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Eliminare il film?</div>
+      <div class="dialog-sub" id="deleteDialogTitle"></div>
+      <p class="warn-text">La riga viene tolta dal foglio, con note e date di visione. Dall’app non si può annullare: se serve, si recupera dalla cronologia versioni del foglio.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outline sm" onclick="chiudiDeleteDialog()">Annulla</button>
+        <button type="button" id="deleteDialogSave" class="btn btn-danger sm" onclick="confermaDeleteDialog()">Elimina</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1199,6 +1241,8 @@
         if (e.key === 'Escape') {
           if (!$('noteDialog').classList.contains('hidden')) chiudiNotaDialog();
           else if (!$('rewatchDialog').classList.contains('hidden')) chiudiRewatchDialog();
+          else if (!$('editDialog').classList.contains('hidden')) chiudiEditDialog();
+          else if (!$('deleteDialog').classList.contains('hidden')) chiudiDeleteDialog();
           else chiudiDettaglio();
           return;
         }
@@ -1954,6 +1998,8 @@
           <div class="link-row" id="detLinks">
             <a class="btn btn-outline sm" href="${esc(trailerUrl)}" target="_blank" rel="noopener">${ic('play', 'sm')}Trailer</a>
             <button type="button" class="btn btn-outline sm" onclick="modificaNotaPrompt(${m.row}, event)">${ic('note', 'sm')}Nota</button>
+            <button type="button" class="btn btn-outline sm" onclick="apriEditDialog(${m.row})">${ic('sliders', 'sm')}Correggi</button>
+            <button type="button" class="btn btn-outline sm" onclick="apriDeleteDialog(${m.row})">${ic('trash', 'sm')}Elimina</button>
           </div>
           ${m.manualNote ? `<section class="detail-block note"><h3 class="d-label">La tua nota</h3><div class="d-val">${esc(m.manualNote)}</div></section>` : ''}
           ${connsDetailHtml}
@@ -2173,6 +2219,98 @@
         toast('Checkbox e colori ripristinati!');
       } catch (err) {
         toast('' + err.message);
+      }
+    }
+
+    /* CORREGGI ED ELIMINA FILM
+       Dopo entrambe le operazioni il catalogo si ricarica dal foglio: eliminare una riga sposta
+       quelle sotto, e i dati corretti cambiano ricerca, filtri e connessioni. */
+    let editRow = null;
+    let deleteRow = null;
+
+    function apriEditDialog(row) {
+      const m = rowMap[row];
+      if (!m) return;
+      editRow = row;
+      $('editDialogTitle').textContent = `${m.title} (${m.year || 'N/D'})`;
+      $('edTitle').value = m.title || '';
+      $('edOrig').value = m.original_title || '';
+      $('edYear').value = m.year || '';
+      $('edGenre').value = m.genre || '';
+      $('edDirector').value = m.director || '';
+      $('edDates').value = m.dateVisione || '';
+      $('editDialog').classList.remove('hidden');
+      setTimeout(() => $('edTitle').focus(), 60);
+    }
+
+    function chiudiEditDialog() {
+      $('editDialog').classList.add('hidden');
+      editRow = null;
+    }
+
+    async function salvaEditDialog() {
+      const row = editRow;
+      const m = rowMap[row];
+      if (!m) return;
+      const dati = {
+        title: $('edTitle').value.trim(),
+        original_title: $('edOrig').value.trim(),
+        year: $('edYear').value.trim(),
+        genre: $('edGenre').value.trim(),
+        director: $('edDirector').value.trim(),
+        dateVisione: $('edDates').value.trim()
+      };
+      if (!dati.title && !dati.original_title) return toast('Serve almeno un titolo.');
+      if (dati.year && !/^(18|19|20)\d{2}$/.test(dati.year)) return toast('Anno non valido: quattro cifre, per esempio 1982.');
+
+      const btn = $('editDialogSave');
+      btn.disabled = true;
+      btn.innerText = 'Salvataggio…';
+      try {
+        await apiCall('modificaFilm', { row, film: firmaFilm(m), dati });
+        chiudiEditDialog();
+        chiudiDettaglio();
+        toast('Film aggiornato, ricarico il catalogo.');
+        sincronizzaDati(false);
+      } catch (err) {
+        toast('Non salvato: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Salva';
+      }
+    }
+
+    function apriDeleteDialog(row) {
+      const m = rowMap[row];
+      if (!m) return;
+      deleteRow = row;
+      $('deleteDialogTitle').textContent = `${m.title} (${m.year || 'N/D'})`;
+      $('deleteDialog').classList.remove('hidden');
+    }
+
+    function chiudiDeleteDialog() {
+      $('deleteDialog').classList.add('hidden');
+      deleteRow = null;
+    }
+
+    async function confermaDeleteDialog() {
+      const row = deleteRow;
+      const m = rowMap[row];
+      if (!m) return;
+      const btn = $('deleteDialogSave');
+      btn.disabled = true;
+      btn.innerText = 'Elimino…';
+      try {
+        await apiCall('eliminaFilm', { row, film: firmaFilm(m) });
+        chiudiDeleteDialog();
+        chiudiDettaglio();
+        toast('Film eliminato, ricarico il catalogo.');
+        sincronizzaDati(false);
+      } catch (err) {
+        toast('Non eliminato: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Elimina';
       }
     }
 
