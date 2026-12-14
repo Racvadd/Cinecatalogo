@@ -2052,6 +2052,20 @@
       if (!$('detailModal').classList.contains('hidden')) apriDettaglioFilm(row, true);
     }
 
+    // Identità del film inviata con ogni modifica: il server controlla che la riga contenga
+    // ancora questo film e, se il foglio è stato riordinato, lo ritrova prima di scrivere.
+    function firmaFilm(m) {
+      return m ? { tmdbId: m.tmdbId || '', title: m.title || '', orig: m.original_title || '', year: m.year || '' } : null;
+    }
+
+    // Se il server ha trovato il film su un'altra riga, i numeri di riga in memoria sono vecchi: si ricarica.
+    function seRigaSpostata(res) {
+      if (!res?.rigaSpostata) return false;
+      toast('Il foglio era cambiato: salvato sul film giusto, ricarico il catalogo.');
+      sincronizzaDati(false);
+      return true;
+    }
+
     async function cambiaStato(row, nuovoVisto, btn, ev) {
       if (ev) ev.stopPropagation();
       const m = rowMap[row];
@@ -2066,7 +2080,8 @@
       rinfrescaDopoCambio(row);
 
       try {
-        const res = await apiCall('cambiaStato', { row, visto: nuovoVisto });
+        const res = await apiCall('cambiaStato', { row, visto: nuovoVisto, film: firmaFilm(m) });
+        if (seRigaSpostata(res)) return;
         if (res?.dateVisione) aggiornaDateVisioneFilm(m, res.dateVisione);
         rinfrescaDopoCambio(row);
         toast(nuovoVisto ? 'Spostato in Visti!' : 'Spostato in Da Vedere');
@@ -2105,7 +2120,8 @@
       btn.innerText = 'Salvataggio…';
 
       try {
-        const res = await apiCall('salvaNota', { row, testo });
+        const res = await apiCall('salvaNota', { row, testo, film: firmaFilm(rowMap[row]) });
+        if (seRigaSpostata(res)) { chiudiNotaDialog(); return; }
         const film = rowMap[row];
         if (film) {
           film.manualNote = testo;
@@ -2187,7 +2203,8 @@
       btn.innerText = '...';
 
       try {
-        const res = await apiCall('rewatch', { row, dataCustom: dataIT });
+        const res = await apiCall('rewatch', { row, dataCustom: dataIT, film: firmaFilm(rowMap[row]) });
+        if (seRigaSpostata(res)) { chiudiRewatchDialog(); return; }
         const film = rowMap[row];
         if (film) {
           applicaStatoLocale(film, true);
